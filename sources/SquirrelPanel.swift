@@ -10,6 +10,12 @@ import AppKit
 final class SquirrelPanel: NSPanel {
   private let view: SquirrelView
   private let back: NSView
+  private let catView = NSImageView()
+  private var catOnLeft = true
+  private var catSuppressed = false
+  private let catHeight: CGFloat = 64
+  // Peek image is 597x437, so 64pt tall needs about 88pt of width.
+  private var catAreaWidth: CGFloat { (catHeight * 597 / 437).rounded() }
   var inputController: SquirrelInputController?
 
   var position: NSRect
@@ -48,6 +54,9 @@ final class SquirrelPanel: NSPanel {
     contentView.addSubview(back)
     contentView.addSubview(view)
     contentView.addSubview(view.textView)
+    catView.image = NSImage(named: "cat-peek")
+    catView.imageScaling = .scaleProportionallyUpOrDown
+    contentView.addSubview(catView)
     self.contentView = contentView
   }
 
@@ -287,6 +296,7 @@ final class SquirrelPanel: NSPanel {
     view.textView.scrollToBeginningOfDocument(nil)
 
     view.drawView(candidateRanges: candidateRanges, hilightedIndex: index, preeditRange: preeditRange, highlightedPreeditRange: highlightedPreeditRange, canPageUp: page > 0, canPageDown: !lastPage)
+    catSuppressed = false
     show()
   }
 
@@ -375,14 +385,31 @@ private extension SquirrelPanel {
 
     var contentRect = view.contentRect
 
+    // JuJuZhuZhu cats: cursor on the right half -> cats on the left,
+    // cursor on the left half -> cats on the right. The 40pt dead zone
+    // around the midline keeps the cats from flip-flopping while typing.
+    // The cat image itself is never mirrored (JuJu stays left and bigger).
+    if position.midX > screenRect.midX + 40 {
+      catOnLeft = true
+    } else if position.midX < screenRect.midX - 40 {
+      catOnLeft = false
+    }
+    let catWidth: CGFloat = (vertical || catSuppressed) ? 0 : catAreaWidth
+    let catOffset: CGFloat = catOnLeft ? catWidth : 0
+    // Set before setFrame(display:) so the flip frame draws aligned.
+    view.catWidth = catWidth
+    view.catOffset = catOffset
+    view.needsDisplay = true
+    catView.isHidden = catWidth == 0
+
     // Compute the largest size possible for a giant panel
     var naturalPanelSize = NSSize.zero
     if vertical {
       naturalPanelSize.width = contentRect.height + theme.edgeInset.height * 2
       naturalPanelSize.height = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
     } else {
-      naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
-      naturalPanelSize.height = contentRect.height + theme.edgeInset.height * 2
+      naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset + catWidth
+      naturalPanelSize.height = max(contentRect.height + theme.edgeInset.height * 2, catWidth > 0 ? catHeight + 8 : 0)
     }
 
     let maxAllowedWidth = screenRect.width * 0.95
@@ -415,8 +442,8 @@ private extension SquirrelPanel {
           naturalPanelSize.width = contentRect.height + theme.edgeInset.height * 2
           naturalPanelSize.height = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
         } else {
-          naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
-          naturalPanelSize.height = contentRect.height + theme.edgeInset.height * 2
+          naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset + catWidth
+          naturalPanelSize.height = max(contentRect.height + theme.edgeInset.height * 2, catWidth > 0 ? catHeight + 8 : 0)
         }
       }
     }
@@ -446,7 +473,7 @@ private extension SquirrelPanel {
           if vertical {
             naturalPanelSize.height = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
           } else {
-            naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
+            naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset + catWidth
           }
         }
       }
@@ -500,9 +527,16 @@ private extension SquirrelPanel {
     view.frame = subviewFrame
 
     var textFrame = subviewFrame
-    textFrame.size.width -= theme.pagingOffset
-    textFrame.origin.x += theme.pagingOffset
+    textFrame.size.width -= theme.pagingOffset + catWidth
+    textFrame.origin.x += theme.pagingOffset + catOffset
     view.textView.frame = textFrame
+
+    if catWidth > 0 {
+      let catX = catOnLeft ? theme.pagingOffset : subviewFrame.width - catWidth
+      catView.frame = NSRect(x: catX,
+                             y: (subviewFrame.height - catHeight) / 2,
+                             width: catWidth, height: catHeight)
+    }
 
     if theme.translucency {
       var backFrame = subviewFrame
@@ -528,6 +562,7 @@ private extension SquirrelPanel {
     view.textView.setLayoutOrientation(vertical ? .vertical : .horizontal)
     view.drawView(candidateRanges: [NSRange(location: 0, length: text.length)], hilightedIndex: -1,
                   preeditRange: .empty, highlightedPreeditRange: .empty, canPageUp: false, canPageDown: false)
+    catSuppressed = true
     show()
 
     statusTimer?.invalidate()

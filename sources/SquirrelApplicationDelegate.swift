@@ -232,8 +232,8 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
     center.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: nil, using: workspaceWillPowerOff)
 
     let notifCenter = DistributedNotificationCenter.default()
-    notifCenter.addObserver(forName: .init("SquirrelReloadNotification"), object: nil, queue: nil, using: rimeNeedsReload)
-    notifCenter.addObserver(forName: .init("SquirrelSyncNotification"), object: nil, queue: nil, using: rimeNeedsSync)
+    notifCenter.addObserver(forName: .init("JuJuZhuZhuReloadNotification"), object: nil, queue: nil, using: rimeNeedsReload)
+    notifCenter.addObserver(forName: .init("JuJuZhuZhuSyncNotification"), object: nil, queue: nil, using: rimeNeedsSync)
     notifCenter.addObserver(forName: .init("SquirrelToggleASCIIModeNotification"), object: nil, queue: nil, using: rimeToggleASCIIMode)
     notifCenter.addObserver(forName: .init("SquirrelGetASCIIModeNotification"), object: nil, queue: nil, using: rimeGetASCIIMode)
     // Suspension behavior matters: the default coalescing holds notifications
@@ -374,7 +374,7 @@ private extension SquirrelApplicationDelegate {
   func updateStatusItemVisibility() {
     guard let statusItem = statusItem else { return }
     let currentInputSourceID = SquirrelInstaller.currentInputSourceID() ?? ""
-    statusItem.isVisible = currentInputSourceID.hasPrefix("im.rime.inputmethod.Squirrel")
+    statusItem.isVisible = currentInputSourceID.hasPrefix("im.jujuzhuzhu.inputmethod.Cats")
   }
 
   // macOS 26 does not call deactivateServer when the input source is switched
@@ -386,7 +386,7 @@ private extension SquirrelApplicationDelegate {
   // no-op.
   func finalizeStrandedComposition() {
     let currentInputSourceID = SquirrelInstaller.currentInputSourceID() ?? ""
-    guard !currentInputSourceID.hasPrefix("im.rime.inputmethod.Squirrel") else { return }
+    guard !currentInputSourceID.hasPrefix("im.jujuzhuzhu.inputmethod.Cats") else { return }
     if let inputController = panel?.inputController {
       inputController.deactivateServer(inputController.client())
     }

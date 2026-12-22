@@ -33,6 +33,10 @@ final class SquirrelView: NSView {
   var canPageDown: Bool = false
   var highlightedPreeditRange: NSRange = .empty
   var separatorWidth: CGFloat = 0
+  // JuJuZhuZhu cats: width reserved for the cat image (0 = hidden),
+  // and how far the text is shifted right when the cat sits on the left.
+  var catWidth: CGFloat = 0
+  var catOffset: CGFloat = 0
   var shape = CAShapeLayer()
   private var downPath: CGPath?
   private var upPath: CGPath?
@@ -136,15 +140,20 @@ final class SquirrelView: NSView {
     let theme = currentTheme
 
     var containingRect = self.bounds
-    containingRect.size.width -= theme.pagingOffset
-    let backgroundRect = containingRect
+    containingRect.size.width -= theme.pagingOffset + catWidth
+    // Text/highlight geometry lives in the text area only; the panel
+    // background additionally spans the cat area on either side.
+    let textRect = containingRect
+    let backgroundRect = NSRect(x: -catOffset, y: 0,
+                                width: self.bounds.width - theme.pagingOffset,
+                                height: self.bounds.height)
 
     var preeditRect = NSRect.zero
     if preeditRange.length > 0, let preeditTextRange = convert(range: preeditRange) {
       preeditRect = contentRect(range: preeditTextRange)
-      preeditRect.size.width = backgroundRect.size.width
+      preeditRect.size.width = textRect.size.width
       preeditRect.size.height += theme.edgeInset.height + theme.preeditLinespace / 2 + theme.hilitedCornerRadius / 2
-      preeditRect.origin = backgroundRect.origin
+      preeditRect.origin = textRect.origin
       if candidateRanges.count == 0 {
         preeditRect.size.height += theme.edgeInset.height - theme.preeditLinespace / 2 - theme.hilitedCornerRadius / 2
       }
@@ -160,11 +169,11 @@ final class SquirrelView: NSView {
       let candidate = candidateRanges[i]
       if i == hilightedIndex {
         if candidate.length > 0 && theme.highlightedBackColor != nil {
-          highlightedPath = drawPath(highlightedRange: candidate, backgroundRect: backgroundRect, preeditRect: preeditRect, containingRect: containingRect, extraExpansion: 0)?.mutableCopy()
+          highlightedPath = drawPath(highlightedRange: candidate, backgroundRect: textRect, preeditRect: preeditRect, containingRect: containingRect, extraExpansion: 0)?.mutableCopy()
         }
       } else {
         if candidate.length > 0 && theme.candidateBackColor != nil {
-          let candidatePath = drawPath(highlightedRange: candidate, backgroundRect: backgroundRect, preeditRect: preeditRect,
+          let candidatePath = drawPath(highlightedRange: candidate, backgroundRect: textRect, preeditRect: preeditRect,
                                        containingRect: containingRect, extraExpansion: theme.surroundingExtraExpansion)
           if candidatePaths == nil {
             candidatePaths = CGMutablePath()
@@ -279,7 +288,7 @@ final class SquirrelView: NSView {
       }
       panelLayer.addSublayer(layer)
     }
-    panelLayer.setAffineTransform(CGAffineTransform(translationX: theme.pagingOffset, y: 0))
+    panelLayer.setAffineTransform(CGAffineTransform(translationX: theme.pagingOffset + catOffset, y: 0))
     let panelPath = CGMutablePath()
     panelPath.addPath(backgroundPath!, transform: panelLayer.affineTransform().scaledBy(x: 1, y: -1).translatedBy(x: 0, y: -self.bounds.height))
 
@@ -310,8 +319,15 @@ final class SquirrelView: NSView {
     if let upPath = self.upPath, upPath.contains(clickPoint) {
       return (nil, nil, true)
     }
+    // Clicks on the cat image itself select nothing.
+    if catWidth > 0 {
+      let catMinX = catOffset > 0 ? currentTheme.pagingOffset : self.bounds.width - catWidth
+      if clickPoint.x >= catMinX && clickPoint.x < catMinX + catWidth {
+        return (nil, nil, nil)
+      }
+    }
     if let path = shape.path, path.contains(clickPoint) {
-      var point = NSPoint(x: clickPoint.x - textView.textContainerInset.width - currentTheme.pagingOffset,
+      var point = NSPoint(x: clickPoint.x - textView.textContainerInset.width - currentTheme.pagingOffset - catOffset,
                           y: clickPoint.y - textView.textContainerInset.height)
       let fragment = textLayoutManager.textLayoutFragment(for: point)
       if let fragment = fragment {

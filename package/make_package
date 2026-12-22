@@ -3,7 +3,7 @@
 set -e
 
 DERIVED_DATA_PATH=$1
-BUNDLE_IDENTIFIER='im.rime.inputmethod.Squirrel'
+BUNDLE_IDENTIFIER='im.jujuzhuzhu.inputmethod.Cats'
 INSTALL_LOCATION='/Library/Input Methods'
 
 cd "$(dirname $0)"
@@ -17,7 +17,7 @@ pkgbuild \
     --version "$(get_app_version)" \
     --install-location "${INSTALL_LOCATION}" \
     --scripts "${PROJECT_ROOT}/scripts" \
-    Squirrel-component.pkg
+    JuJuZhuZhu-component.pkg
 
 sed "s/@VERSION@/$(get_app_version)/" Distribution > Distribution-versioned.xml
 
@@ -25,8 +25,8 @@ productbuild \
     --distribution Distribution-versioned.xml \
     --package-path . \
     --resources . \
-    Squirrel.pkg
+    JuJuZhuZhu.pkg
 
 rm Distribution-versioned.xml
 
-rm Squirrel-component.pkg
+rm JuJuZhuZhu-component.pkg

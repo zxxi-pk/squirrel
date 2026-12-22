@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="1">
-    <title>Squirrel-@VERSION@</title>
+    <title>JuJuZhuZhu-@VERSION@</title>
     <conclusion file="conclusion.html" mime-type="text/html"/>
-    <pkg-ref id="im.rime.inputmethod.Squirrel"/>
+    <pkg-ref id="im.jujuzhuzhu.inputmethod.Cats"/>
     <options customize="never" hostArchitectures="arm64,x86_64" require-scripts="false" rootVolumeOnly="true"/>
     <choices-outline>
         <line choice="default">
-            <line choice="im.rime.inputmethod.Squirrel"/>
+            <line choice="im.jujuzhuzhu.inputmethod.Cats"/>
         </line>
     </choices-outline>
     <choice id="default"/>
-    <choice id="im.rime.inputmethod.Squirrel" visible="false">
-        <pkg-ref id="im.rime.inputmethod.Squirrel"/>
+    <choice id="im.jujuzhuzhu.inputmethod.Cats" visible="false">
+        <pkg-ref id="im.jujuzhuzhu.inputmethod.Cats"/>
     </choice>
-    <pkg-ref id="im.rime.inputmethod.Squirrel" onConclusion="RequireLogout">Squirrel-component.pkg</pkg-ref>
+    <pkg-ref id="im.jujuzhuzhu.inputmethod.Cats" onConclusion="RequireLogout">JuJuZhuZhu-component.pkg</pkg-ref>
 </installer-gui-script>

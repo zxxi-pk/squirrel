@@ -7,7 +7,7 @@ cd "$(dirname $0)"
 source common.sh
 
 app_version="$(get_app_version)"
-target_pkg="Squirrel-${app_version}.pkg"
+target_pkg="JuJuZhuZhu-${app_version}.pkg"
 download_url="https://github.com/rime/squirrel/releases/download/${app_version}/${target_pkg}"
 
 verify_archive() {
@@ -25,7 +25,7 @@ create_archive() {
         echo >&2 "ERROR: target archive already exists: ${target_pkg}"
         exit 1
     fi
-    cp Squirrel.pkg "${target_pkg}"
+    cp JuJuZhuZhu.pkg "${target_pkg}"
     echo 'sha256 checksum:'
     shasum -a 256 "${target_pkg}"
 }
